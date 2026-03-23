@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>what can you COOK?</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow: hidden;
+      background: #000;
+      cursor: pointer;
+    }
+
+    .viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .stage {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: top center;
+      background: url("images/intro.png") center/cover no-repeat;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport">
+    <main class="stage" id="pageStage" aria-label="Intro screen" role="button" tabindex="0"></main>
+  </div>
+
+  <script>
+    const pageStage = document.getElementById("pageStage");
+
+    const applyStageScale = () => {
+      const scale = Math.max(window.innerWidth / 1920, window.innerHeight / 1080);
+      pageStage.style.transform = `translateX(-50%) scale(${scale})`;
+    };
+
+    const start = () => {
+      const target = window.location.port === "8080"
+        ? "main.html"
+        : "http://localhost:8080/main.html";
+      window.location.assign(target);
+    };
+
+    window.addEventListener("resize", applyStageScale);
+    applyStageScale();
+    pageStage.addEventListener("click", start);
+    pageStage.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        start();
+      }
+    });
+    document.addEventListener("click", start);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        start();
+      }
+    });
+  </script>
+</body>
+</html>

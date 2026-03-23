@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>What can you COOK?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gidugu&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #080808;
+      --panel: rgba(10, 10, 10, 0.78);
+      --panel-soft: rgba(255, 255, 255, 0.92);
+      --text: #f5f5f5;
+      --text-dark: #101010;
+      --line: rgba(255, 255, 255, 0.12);
+      --line-dark: rgba(0, 0, 0, 0.16);
+      --shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+      --display: "Gidugu", cursive;
+      --ui: Arial, Helvetica, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: var(--ui);
+      color: var(--text);
+      background: #050505;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at center, rgba(255, 255, 255, 0.08), transparent 32%),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.22), transparent 14%, transparent 86%, rgba(0, 0, 0, 0.22));
+    }
+
+    .viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .page-shell {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: top center;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.42);
+      overflow: hidden;
+    }
+
+    .page-shell::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: url("images/background.png") center/cover no-repeat;
+    }
+
+    .page-shell::after {
+      content: none;
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+    }
+
+    .left-panel {
+      position: absolute;
+      left: 78px;
+      top: 40px;
+      width: 500px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 12px;
+      padding: 0;
+    }
+
+    .hero {
+      opacity: 0;
+      pointer-events: none;
+      user-select: none;
+      height: 0;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    .hero .small {
+      display: block;
+      font-size: 96px;
+      font-style: italic;
+    }
+
+    .hero .big {
+      display: block;
+      font-size: 180px;
+      letter-spacing: 0.03em;
+    }
+
+    .result-card {
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      padding: 0;
+      backdrop-filter: none;
+      margin-top: 390px;
+      width: 452px;
+    }
+
+    .result-label {
+      display: none;
+    }
+
+    .dish-name {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 74px;
+      line-height: 0.82;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      min-height: 72px;
+      color: #ffffff;
+    }
+
+    .dish-description {
+      margin: 10px 0 0;
+      font-family: var(--display);
+      font-size: 38px;
+      line-height: 0.9;
+      color: rgba(255, 255, 255, 0.92);
+      min-height: 248px;
+    }
+
+    .support-text,
+    .error-text {
+      font-family: var(--display);
+      font-size: 26px;
+      line-height: 0.95;
+    }
+
+    .support-text {
+      display: none;
+    }
+
+    .error-text {
+      display: none;
+    }
+
+    .center-panel {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .stage {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .pot-stack {
+      width: 560px;
+      position: absolute;
+      left: calc(50% - 280px);
+      top: 458px;
+      transition: transform 180ms ease;
+    }
+
+    .pot-stack.is-ready {
+      transform: translateY(-8px);
+    }
+
+    .pot-stack.is-cooking {
+      animation: wobble 0.7s ease-in-out infinite;
+    }
+
+    .pot-image {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+      -webkit-user-drag: none;
+      filter: drop-shadow(0 22px 28px rgba(0, 0, 0, 0.42));
+    }
+
+    .pot-cooking-image {
+      display: none;
+    }
+
+    .pot-stack.is-cooking .pot-open-image {
+      display: none;
+    }
+
+    .pot-stack.is-cooking .pot-cooking-image {
+      display: block;
+    }
+
+    .drop-zone {
+      position: absolute;
+      left: 50%;
+      top: 10%;
+      width: 58%;
+      height: 28%;
+      transform: translateX(-50%);
+      border-radius: 999px;
+      transition: background-color 180ms ease, box-shadow 180ms ease;
+      pointer-events: auto;
+    }
+
+    .drop-zone.is-hover {
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18) inset;
+    }
+
+    .selected-wrap {
+      position: absolute;
+      top: 2%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 420px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .selected-item {
+      border: 0;
+      padding: 7px 15px 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--text-dark);
+      font-family: var(--display);
+      font-size: 30px;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 8px 14px rgba(0, 0, 0, 0.16);
+      transition: transform 160ms ease, background-color 160ms ease;
+    }
+
+    .selected-item:hover {
+      transform: translateY(-2px);
+      background: #ffffff;
+    }
+
+    .stage-note {
+      display: none;
+    }
+
+    .cook-button {
+      position: absolute;
+      left: 1363px;
+      top: 874px;
+      z-index: 999;
+      border: 0;
+      width: 448px;
+      height: 134px;
+      padding: 0;
+      background: transparent url("images/cook_button.png") center/contain no-repeat;
+      box-shadow: none;
+      cursor: pointer;
+      transform: rotate(9.18deg);
+      transition: transform 160ms ease, opacity 160ms ease, filter 160ms ease;
+      appearance: none;
+      pointer-events: auto;
+    }
+
+    .cook-button:hover:not(:disabled) {
+      transform: rotate(9.18deg) translateY(-4px);
+      filter: brightness(1.06);
+    }
+
+    .cook-button:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    .cook-button.is-loading {
+      animation: pulse 0.9s ease-in-out infinite;
+    }
+
+    .clear-button {
+      display: none;
+    }
+
+    .ingredient-board {
+      position: absolute;
+      right: -30px;
+      top: 200px;
+      z-index: 30;
+      width: 560px;
+      height: 640px;
+      background: transparent;
+      color: var(--text-dark);
+      box-shadow: none;
+      transform: rotate(-8deg);
+      padding: 20px 18px 20px;
+      border: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      clip-path: none;
+    }
+
+    .ingredient-title {
+      opacity: 0;
+      pointer-events: none;
+      height: 0;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    .ingredient-list {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 0 42px 0 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .ingredient-list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .ingredient-item {
+      border: 0;
+      width: 477.73px;
+      height: 50px;
+      min-height: 50px;
+      padding: 6px 16px 4px;
+      background: #0f0f0f;
+      color: #fff;
+      text-align: left;
+      font-family: var(--display);
+      font-size: 54px;
+      line-height: 0.9;
+      cursor: grab;
+      transition: transform 150ms ease, opacity 150ms ease, background-color 150ms ease;
+      flex: 0 0 50px;
+    }
+
+    .ingredient-item:hover {
+      transform: translateX(-5px);
+      background: #1a1a1a;
+    }
+
+    .ingredient-item.is-selected {
+      opacity: 0.42;
+    }
+
+    .ingredient-item.is-dragging {
+      opacity: 0.26;
+    }
+
+    .board-tip {
+      opacity: 0;
+      pointer-events: none;
+      height: 0;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    @keyframes wobble {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-6px) rotate(-1deg); }
+      75% { transform: translateY(6px) rotate(1deg); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: rotate(9.18deg) scale(1); }
+      50% { transform: rotate(9.18deg) scale(1.04); }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="viewport">
+    <div class="page-shell" id="pageShell">
+      <main class="page">
+    <section class="left-panel">
+      <h2 class="hero" aria-hidden="true">
+        <span class="small">what can you</span>
+        <span class="big">cook?</span>
+      </h2>
+
+      <div class="result-card">
+        <p class="result-label">Dish</p>
+        <h1 class="dish-name" id="dishName">Ready?</h1>
+        <p class="dish-description" id="dishDescription">Pick ingredients from the list, drag them into the pot, or click ingredients to add them. Then press COOK!! to generate a short dish idea and a simple description with extra seasoning suggestions.</p>
+        <p class="support-text">Click any ingredient inside the pot to remove it.</p>
+        <p class="error-text" id="errorText"></p>
+      </div>
+    </section>
+
+    <section class="center-panel">
+      <div class="stage">
+        <div class="pot-stack" id="potStack">
+          <div class="drop-zone" id="dropZone"></div>
+          <div class="selected-wrap" id="selectedWrap"></div>
+          <img class="pot-image pot-open-image" src="images/pot_open.png" alt="Open cooking pot" draggable="false">
+          <img class="pot-image pot-cooking-image" src="images/pot_cooking.png" alt="Cooking pot" draggable="false">
+        </div>
+
+        <div class="stage-note" id="stageNote">Drag ingredients into pot</div>
+        <button class="clear-button" id="clearButton" type="button" disabled>Clear Pot</button>
+        <button class="cook-button" id="cookButton" type="button" disabled aria-label="Cook"></button>
+      </div>
+    </section>
+
+    <aside class="ingredient-board">
+      <h2 class="ingredient-title">Ingredients</h2>
+      <div class="ingredient-list" id="ingredientList"></div>
+      <p class="board-tip">drag or click to add</p>
+    </aside>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "/api/cook";
+
+    const INGREDIENTS = [
+      "Egg",
+      "Milk",
+      "Cucumber",
+      "Sugar",
+      "Carrot",
+      "Garlic",
+      "Onion",
+      "Rice",
+      "Fish",
+      "Tomato",
+      "Sausage",
+      "Bean",
+      "Ketchup",
+      "Chicken",
+      "Cheese"
+    ];
+
+    const pageShell = document.getElementById("pageShell");
+    const ingredientList = document.getElementById("ingredientList");
+    const selectedWrap = document.getElementById("selectedWrap");
+    const dropZone = document.getElementById("dropZone");
+    const potStack = document.getElementById("potStack");
+    const dishName = document.getElementById("dishName");
+    const dishDescription = document.getElementById("dishDescription");
+    const stageNote = document.getElementById("stageNote");
+    const errorText = document.getElementById("errorText");
+    const cookButton = document.getElementById("cookButton");
+    const clearButton = document.getElementById("clearButton");
+
+    const selectedIngredients = [];
+    let draggedIngredient = "";
+    let isCooking = false;
+
+    function applyStageScale() {
+      const scale = Math.max(window.innerWidth / 1920, window.innerHeight / 1080);
+      pageShell.style.transform = `translateX(-50%) scale(${scale})`;
+    }
+
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function setStatus() {
+      if (isCooking) {
+        stageNote.textContent = "Cooking...";
+      } else if (selectedIngredients.length) {
+        stageNote.textContent = `${selectedIngredients.length} ingredient${selectedIngredients.length > 1 ? "s" : ""} in pot`;
+      } else {
+        stageNote.textContent = "Drag ingredients into pot";
+      }
+    }
+
+    function setError(message) {
+      errorText.textContent = message || "";
+    }
+
+    function formatGeminiError(error) {
+      const raw = String(error?.message || error || "").trim();
+      if (!raw) return "Gemini request failed.";
+
+      try {
+        const parsed = JSON.parse(raw);
+        const apiMessage = parsed?.error?.message;
+        if (apiMessage) return `Gemini error: ${apiMessage}`;
+      } catch (parseError) {
+        // Keep the original message when it is not JSON.
+      }
+
+      return `Gemini error: ${raw}`;
+    }
+
+    function renderIngredientList() {
+      ingredientList.innerHTML = INGREDIENTS.map((ingredient) => {
+        const selected = selectedIngredients.includes(ingredient);
+        return `
+          <button
+            class="ingredient-item${selected ? " is-selected" : ""}"
+            type="button"
+            draggable="true"
+            data-ingredient="${escapeHtml(ingredient)}"
+          >${escapeHtml(ingredient)}</button>
+        `;
+      }).join("");
+
+      ingredientList.querySelectorAll(".ingredient-item").forEach((button) => {
+        button.addEventListener("click", () => addIngredient(button.dataset.ingredient));
+        button.addEventListener("dragstart", handleDragStart);
+        button.addEventListener("dragend", handleDragEnd);
+      });
+    }
+
+    function renderSelectedIngredients() {
+      selectedWrap.innerHTML = selectedIngredients.map((ingredient) => {
+        return `<button class="selected-item" type="button" data-remove="${escapeHtml(ingredient)}">${escapeHtml(ingredient)}</button>`;
+      }).join("");
+
+      selectedWrap.querySelectorAll(".selected-item").forEach((button) => {
+        button.addEventListener("click", () => removeIngredient(button.dataset.remove));
+      });
+
+      cookButton.disabled = !selectedIngredients.length || isCooking;
+      clearButton.disabled = !selectedIngredients.length || isCooking;
+      potStack.classList.toggle("is-ready", selectedIngredients.length > 0 && !isCooking);
+      setStatus();
+    }
+
+    function addIngredient(ingredient) {
+      if (!ingredient || isCooking) return;
+      if (selectedIngredients.includes(ingredient)) return;
+
+      selectedIngredients.push(ingredient);
+      renderIngredientList();
+      renderSelectedIngredients();
+      setError("");
+    }
+
+    function removeIngredient(ingredient) {
+      if (isCooking) return;
+      const index = selectedIngredients.indexOf(ingredient);
+      if (index === -1) return;
+
+      selectedIngredients.splice(index, 1);
+      renderIngredientList();
+      renderSelectedIngredients();
+    }
+
+    function clearIngredients() {
+      if (isCooking) return;
+      selectedIngredients.length = 0;
+      renderIngredientList();
+      renderSelectedIngredients();
+      setError("");
+    }
+
+    function handleDragStart(event) {
+      draggedIngredient = event.currentTarget.dataset.ingredient || "";
+      event.currentTarget.classList.add("is-dragging");
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", draggedIngredient);
+    }
+
+    function handleDragEnd(event) {
+      event.currentTarget.classList.remove("is-dragging");
+      draggedIngredient = "";
+      dropZone.classList.remove("is-hover");
+    }
+
+    dropZone.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      if (isCooking) return;
+      dropZone.classList.add("is-hover");
+      event.dataTransfer.dropEffect = "move";
+    });
+
+    dropZone.addEventListener("dragleave", () => {
+      dropZone.classList.remove("is-hover");
+    });
+
+    dropZone.addEventListener("drop", (event) => {
+      event.preventDefault();
+      dropZone.classList.remove("is-hover");
+      if (isCooking) return;
+
+      const ingredient = event.dataTransfer.getData("text/plain") || draggedIngredient;
+      addIngredient(ingredient);
+    });
+
+    function extractJson(text) {
+      try {
+        return JSON.parse(text);
+      } catch (error) {
+        const match = text.match(/\{[\s\S]*\}/);
+        if (!match) throw error;
+        return JSON.parse(match[0]);
+      }
+    }
+
+    function normalizeResponse(data) {
+      const name = String(data?.name || "").trim().replace(/\s+/g, " ");
+      const description = String(data?.description || "").trim().replace(/\s+/g, " ");
+
+      if (!name || !description) {
+        throw new Error("Gemini returned incomplete dish data.");
+      }
+
+      return {
+        name: name.slice(0, 28),
+        description
+      };
+    }
+
+    function localFallback(ingredients) {
+      const list = ingredients.map((item) => item.toLowerCase());
+      const has = (name) => list.includes(name);
+
+      if (has("rice") && has("egg") && has("ketchup")) {
+        return {
+          name: "Omurice",
+          description: "A cozy rice dish with egg wrapped around soft, savory flavor. Try adding ketchup, butter, salt, and black pepper to round it out. Onion, cheese, or tomato would also make the texture richer and the finish more familiar."
+        };
+      }
+
+      if (has("rice") && has("egg")) {
+        return {
+          name: "Egg Fried Rice",
+          description: "A simple rice dish built around egg and quick pan flavor. Add salt, pepper, soy sauce, and a little butter to make it fuller. Onion, garlic, ketchup, or sausage would help it feel more finished and more like a common comfort dish."
+        };
+      }
+
+      if (has("rice") && has("fish")) {
+        return {
+          name: "Onigiri",
+          description: "A simple rice-based dish with fish as the main flavor. Add salt, sesame, soy sauce, or a little sugar for balance. Seaweed, onion, or cucumber would help it feel more complete while keeping the taste light and common."
+        };
+      }
+
+      if (has("egg") && has("onion")) {
+        return {
+          name: "Omelet",
+          description: "A quick home-style omelet with soft onion sweetness and an easy everyday feel. Add salt, pepper, butter, and a little milk for better texture. Tomato, cheese, or ketchup could make the flavor rounder and more satisfying."
+        };
+      }
+
+      if (has("egg") && has("milk")) {
+        return {
+          name: "Scrambled Eggs",
+          description: "This combination feels like soft scrambled eggs with a richer texture from milk. Add salt, black pepper, and butter for a more familiar flavor. Onion, cheese, or tomato would make it taste more complete and closer to a cafe-style breakfast."
+        };
+      }
+
+      if (has("cheese") && has("tomato")) {
+        return {
+          name: "Cheese Melt",
+          description: "A simple cheesy dish with tomato bringing some sweetness and acidity. Add salt, pepper, butter, and garlic to deepen the flavor. Onion or sausage would help it feel heartier, while milk could make the texture smoother and creamier."
+        };
+      }
+
+      if (has("chicken") && has("rice")) {
+        return {
+          name: "Chicken Rice",
+          description: "A basic chicken-and-rice style dish with lots of room for seasoning. Add salt, pepper, garlic, butter, or soy sauce to give it a more complete flavor. Onion or tomato would make it feel more like a proper everyday comfort meal."
+        };
+      }
+
+      if (has("sausage") && has("rice")) {
+        return {
+          name: "Sausage Rice",
+          description: "This works like a quick sausage rice skillet with a savory, familiar base. Add salt, pepper, butter, and ketchup or soy sauce for stronger flavor. Onion, garlic, or egg would tie it together and make it feel more complete."
+        };
+      }
+
+      if (has("tomato") && has("onion")) {
+        return {
+          name: "Tomato Soup",
+          description: "A simple tomato-and-onion soup direction with a soft, home-cooked feel. Add salt, sugar, butter, and black pepper to balance the acidity. Milk or cheese could mellow it out, while garlic would give it a stronger savory finish."
+        };
+      }
+
+      if (has("cucumber") && has("onion")) {
+        return {
+          name: "Salad",
+          description: "This mix leans toward a quick fresh salad with sharp onion and crisp cucumber. Add salt, sugar, black pepper, and a little dressing or vinegar to make it brighter. Tomato or carrot would help round out the texture and flavor."
+        };
+      }
+
+      if (has("milk") && has("sugar")) {
+        return {
+          name: "Pudding",
+          description: "A simple sweet milk-based dessert idea with a soft, familiar feel. Add vanilla, butter, or a little more sugar to build flavor. Egg would help it set better, while fruit or caramel could make it taste more complete and common."
+        };
+      }
+
+      if (has("fish")) {
+        return {
+          name: "Fish Soup",
+          description: "This feels like the start of a light fish soup with simple pantry flavor. Add salt, pepper, garlic, and a little butter or stock for depth. Onion or tomato would make the broth taste rounder and more balanced."
+        };
+      }
+
+      if (has("egg")) {
+        return {
+          name: "Egg Dish",
+          description: "A simple egg-based dish that could go in a quick home-cooking direction. Add salt, pepper, butter, and maybe milk for better texture. Onion, tomato, cheese, or ketchup would help it become a more recognizable everyday meal."
+        };
+      }
+
+      if (has("rice")) {
+        return {
+          name: "Rice Bowl",
+          description: "A plain rice-bowl direction that needs a little seasoning to feel complete. Add salt, pepper, soy sauce, garlic, or butter for stronger flavor. Egg, sausage, onion, or fish would help turn it into a more familiar common dish."
+        };
+      }
+
+      return {
+        name: "Skillet Mix",
+        description: "This combination feels like a simple mixed skillet dish with room to improvise. Add salt, pepper, butter, garlic, or a little sugar depending on the ingredients. Onion, tomato, cheese, or egg would help it come together in a more familiar way."
+      };
+    }
+
+    async function requestDish(ingredients) {
+      if (window.location.port === "5500") {
+        throw new Error("This page is running from Live Server. Start server.ps1 and open http://localhost:8080/ instead.");
+      }
+
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          ingredients
+        })
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data?.error || data?.message || `Backend request failed with status ${response.status}`);
+      }
+
+      return normalizeResponse(data);
+    }
+
+    async function cookDish() {
+      if (!selectedIngredients.length || isCooking) return;
+
+      isCooking = true;
+      cookButton.disabled = true;
+      clearButton.disabled = true;
+      cookButton.classList.add("is-loading");
+      potStack.classList.add("is-cooking");
+      potStack.classList.remove("is-ready");
+      setStatus();
+      setError("");
+
+      const ingredients = [...selectedIngredients];
+
+      try {
+        const result = await requestDish(ingredients);
+        dishName.textContent = result.name;
+        dishDescription.textContent = result.description;
+      } catch (error) {
+        const fallback = localFallback(ingredients);
+        dishName.textContent = fallback.name;
+        dishDescription.textContent = fallback.description;
+        setError(`${formatGeminiError(error)} Using local fallback dish.`);
+        console.error(error);
+      } finally {
+        window.setTimeout(() => {
+          isCooking = false;
+          selectedIngredients.length = 0;
+          potStack.classList.remove("is-cooking");
+          cookButton.classList.remove("is-loading");
+          renderIngredientList();
+          renderSelectedIngredients();
+        }, 900);
+      }
+    }
+
+    clearButton.addEventListener("click", clearIngredients);
+    cookButton.addEventListener("click", cookDish);
+    window.addEventListener("resize", applyStageScale);
+
+    if (window.location.protocol === "file:") {
+      setError("Run this page through the local backend server instead of opening the HTML file directly.");
+    } else if (window.location.port === "5500") {
+      setError("Live Server cannot call the Gemini backend. Run server.ps1 and open http://localhost:8080/.");
+    }
+
+    applyStageScale();
+    renderIngredientList();
+    renderSelectedIngredients();
+  </script>
+</body>
+</html>
